@@ -43,7 +43,7 @@ export async function fetchText(url, opts) {
 }
 
 /** Executa tarefas com concorrência limitada; erros viram {error}. */
-export async function pool(items, n, fn) {
+export async function pool(items, n, fn, gap = 0) {
   const out = new Array(items.length);
   let i = 0;
   await Promise.all(
@@ -51,6 +51,7 @@ export async function pool(items, n, fn) {
       while (i < items.length) {
         const k = i++;
         try {
+          if (gap) await sleep(gap);
           out[k] = await fn(items[k], k);
         } catch (e) {
           out[k] = { error: String(e?.message || e) };

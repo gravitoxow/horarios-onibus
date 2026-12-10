@@ -16,6 +16,17 @@ for (const sys of only) {
   try {
     const out = await fns[sys]();
     const prevN = prev?.lines?.length || 0;
+    // Linhas que falharam agora mas existiam antes: mantém a versão anterior delas
+    if (prev?.lines?.length && out.failed?.length) {
+      const have = new Set(out.lines.map((l) => l.code));
+      const failedCodes = new Set(out.failed.map((f) => String(f).split(':')[0]));
+      const kept = prev.lines.filter((l) => failedCodes.has(l.code) && !have.has(l.code));
+      if (kept.length) {
+        kept.forEach((l) => (l.warnings = [...(l.warnings || []).filter((w) => !w.startsWith('Dados da coleta')), 'Dados da coleta anterior (a fonte falhou desta vez)']));
+        out.lines.push(...kept);
+        console.log(`${sys}: ${kept.length} linhas mantidas da coleta anterior`);
+      }
+    }
     if (out.lines.length === 0 || out.lines.length < prevN * 0.6) {
       console.warn(`⚠ ${sys}: ${out.lines.length} linhas (antes ${prevN}). Mantendo dados anteriores.`);
       problems++;

@@ -89,7 +89,7 @@ export async function fetchUrbs({ limit } = {}) {
   if (limit) ativas = ativas.slice(0, limit);
   console.log(`URBS: ${ativas.length} linhas ativas`);
 
-  const lines = await pool(ativas, 6, async (l) => {
+  const lines = await pool(ativas, 1, async (l) => {
     const cod = l.COD;
     const [h, pontos, shapes] = await Promise.all([
       fetchJson(`${BASE}linha_${cod}_v2.json`),
@@ -131,7 +131,7 @@ export async function fetchUrbs({ limit } = {}) {
       patterns,
       warnings: unmatched.length ? [`Saídas sem sentido identificado: ${[...new Set(unmatched)].join(', ')}`] : [],
     };
-  });
+  }, 400);
 
   const ok = lines.filter((l) => !l.error);
   const failed = lines.map((l, i) => (l.error ? `${ativas[i].COD}: ${l.error}` : null)).filter(Boolean);

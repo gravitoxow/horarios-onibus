@@ -2,7 +2,9 @@
 // A prefeitura só publica PDFs (um por linha) e mapas do Google My Maps com o itinerário.
 // Este robô lê o texto dos PDFs pela posição na página e monta as tabelas de horário.
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { fetchText, fetchRetry, pool, writeJson, r5, simplify, haversine, sortServiceTimes } from './lib.mjs';
+import { fetchText, fetchRetry, pool, writeJson, readJson, r5, simplify, haversine, sortServiceTimes } from './lib.mjs';
+
+const SNAPSHOT = 'data/seed/sjp-snapshot.json';
 
 const PAGE = 'https://www.sjp.pr.gov.br/horarios-de-onibus-sao-jose-dos-pinhais-2024/';
 const LINE_RE = /^([A-Z]?\d{2,3})\s*[–-]\s*(.+)$/;
@@ -206,20 +208,60 @@ export function virtualStops(coords, prefix, every = 400, speedKmh = 18) {
   return stops;
 }
 
+const UP = 'https://www.sjp.pr.gov.br/wp-content/uploads/';
+
+/** Converte a cópia salva no repositório (formato compacto) para a lista de linhas com horários. */
+export function fromSnapshot(snap) {
+  return snap.map(([code, name, op, pdf, mid, itin, validFrom, sched]) => ({
+    code,
+    name,
+    operator: op === 'B' ? 'BRT' : 'Viação São José',
+    pdf: UP + pdf,
+    itinerary: mid ? `https://www.google.com/maps/d/viewer?mid=${mid}` : itin ? UP + itin : null,
+    parsed: {
+      validFrom,
+      warnings: [],
+      schedules: Object.fromEntries(
+        Object.entries(sched).map(([day, groups]) => [
+          day,
+          groups.map(([from, t]) => ({ from, times: t.split(' ').filter(Boolean).map((x) => `${x.slice(0, 2)}:${x.slice(2)}`) })),
+        ]),
+      ),
+    },
+  }));
+}
+
 export async function fetchSjp({ limit } = {}) {
-  const html = await fetchText(PAGE);
-  let list = parseSjpPage(html);
-  if (limit) list = list.slice(0, limit);
-  console.log(`SJP: ${list.length} linhas na página da prefeitura`);
+  // 1) tenta ler a página e os PDFs da prefeitura; 2) se o site recusar, usa a cópia do repositório
+  let list;
+  let origin = 'site';
+  try {
+    const html = await fetchText(PAGE);
+    list = parseSjpPage(html);
+    if (limit) list = list.slice(0, limit);
+    console.log(`SJP: ${list.length} linhas na página da prefeitura`);
+    const parsed = await pool(list, 3, async (l) => {
+      const res = await fetchRetry(l.pdf);
+      if (!res.ok) throw new Error(`PDF HTTP ${res.status}`);
+      return parseSjpPdf(new Uint8Array(await res.arrayBuffer()));
+    });
+    list = list.map((l, i) => ({ ...l, parsed: parsed[i].error ? null : parsed[i], error: parsed[i].error }));
+    if (list.filter((l) => l.parsed).length < list.length * 0.5) throw new Error('PDFs indisponíveis');
+  } catch (e) {
+    console.warn(`SJP: site indisponível (${e.message}). Usando a cópia salva em ${SNAPSHOT}.`);
+    list = fromSnapshot(await readJson(SNAPSHOT));
+    if (limit) list = list.slice(0, limit);
+    origin = 'copia';
+  }
 
   const lines = await pool(list, 4, async (l) => {
-    const res = await fetchRetry(l.pdf);
-    if (!res.ok) throw new Error(`PDF HTTP ${res.status}`);
-    const parsed = await parseSjpPdf(new Uint8Array(await res.arrayBuffer()));
+    if (!l.parsed) throw new Error(l.error || 'sem horários');
+    const parsed = l.parsed;
     const warnings = [...parsed.warnings];
+    if (origin === 'copia') warnings.push('Horários da última cópia salva (o site da prefeitura não respondeu)');
 
     let patterns = [];
-    const mid = l.itinerary && (l.itinerary.match(/[?&]mid=([^&]+)/) || [])[1];
+    const mid = l.itinerary && (l.itinerary.match(/[?&](?:amp;)?mid=([^&]+)/) || [])[1];
     if (mid) {
       try {
         const kml = await fetchText(`https://www.google.com/maps/d/kml?mid=${mid}&forcekml=1`);
@@ -264,7 +306,7 @@ export async function fetchSjp({ limit } = {}) {
       operator: l.operator,
       validFrom: parsed.validFrom,
       source: l.pdf,
-      itinerary: l.itinerary,
+      itinerary: l.itinerary ? l.itinerary.replace(/&amp;/g, '&') : null,
       schedules,
       patterns,
       warnings,
@@ -273,9 +315,9 @@ export async function fetchSjp({ limit } = {}) {
 
   const ok = lines.filter((l) => !l.error);
   const failed = lines.map((l, i) => (l.error ? `${list[i].code}: ${l.error}` : null)).filter(Boolean);
-  console.log(`SJP: ${ok.length} ok, ${failed.length} com erro`);
+  console.log(`SJP (${origin}): ${ok.length} ok, ${failed.length} com erro`);
   if (failed.length) console.log(failed.join('\n'));
-  return { system: 'sjp', fetchedAt: new Date().toISOString(), lines: ok, failed };
+  return { system: 'sjp', origin, fetchedAt: new Date().toISOString(), lines: ok, failed };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
