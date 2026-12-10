@@ -143,7 +143,8 @@ function clearMaps() { maps.forEach((m) => m.remove()); maps = []; }
 function makeMap(el, center = [-25.49, -49.24], zoom = 12) {
   if (!window.L) { el.innerHTML = '<p class="empty">Mapa indisponível sem internet.</p>'; return null; }
   const m = L.map(el, { zoomControl: false, attributionControl: true }).setView(center, zoom);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(m);
+  // Mapa do OpenStreetMap: não pede chave (o da CARTO passou a exigir e aparecia "API KEY REQUIRED")
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
   maps.push(m);
   return m;
 }
@@ -296,16 +297,15 @@ async function lineView(id, params) {
           const mins = serviceMinutes(g.times);
           const nextI = isToday ? mins.findIndex((m) => m >= now.min) : -1;
           const na = new Set(g.notAdapted || []);
-          const byHour = new Map();
-          mins.forEach((m, i) => { const h = Math.floor(m / 60); if (!byHour.has(h)) byHour.set(h, []); byHour.get(h).push(i); });
-          const nextH = nextI >= 0 ? Math.floor(mins[nextI] / 60) : Infinity;
           const allPast = isToday && nextI < 0;
           let hidden = 0;
-          const hours = [...byHour].map(([h, is]) => {
-            const past = isToday && (allPast || h < nextH);
-            if (past && !showPast) { hidden += is.length; return ''; }
-            return `<div class="hr ${past ? 'past' : ''}"><div class="h num">${String(h % 24).padStart(2, '0')}</div><div class="m">${is.map((i) => `<span class="num ${i === nextI ? 'next' : ''} ${na.has(g.times[i]) ? 'na' : ''}" ${na.has(g.times[i]) ? 'title="sem acessibilidade"' : ''}>:${g.times[i].slice(3)}</span>`).join('')}</div></div>`;
+          // Horários completos (20:10, 20:20…), em grade
+          const chips = g.times.map((t, i) => {
+            const past = isToday && (allPast || i < nextI);
+            if (past && !showPast) { hidden++; return ''; }
+            return `<span class="num ${past ? 'past' : ''} ${i === nextI ? 'next' : ''} ${na.has(t) ? 'na' : ''}" ${na.has(t) ? 'title="sem acessibilidade"' : ''}>${t.slice(0, 5)}</span>`;
           }).join('');
+          const hours = chips ? `<div class="times">${chips}</div>` : '';
           const head = isToday && nextI >= 0
             ? `<div class="grow"><div class="from">Próximo ônibus</div><div class="dest ellipsis">Saída ${esc(title(g.from))}</div><div class="in ${mins[nextI] - now.min <= 5 ? 'soon' : ''}">${until(mins[nextI], now.min) === 'agora' ? 'saindo agora' : 'em ' + until(mins[nextI], now.min)}${mins[nextI + 1] ? ` · depois ${hhmm(mins[nextI + 1])}` : ''}</div></div><div class="big num">${hhmm(mins[nextI])}</div>`
             : `<div class="grow"><div class="from">${isToday ? 'Encerrado por hoje' : DAYS[day]}</div><div class="dest ellipsis">Saída ${esc(title(g.from))}</div><div class="small muted">${g.times.length} horários · ${g.times[0]} às ${g.times[g.times.length - 1]}</div></div>`;
