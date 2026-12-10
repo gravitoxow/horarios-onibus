@@ -1,0 +1,23 @@
+{
+  "name": "horarios-onibus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PWA de horários e trajetos de ônibus: Curitiba (URBS), metropolitanos (Metrocard/AMEP) e São José dos Pinhais",
+  "type": "module",
+  "scripts": {
+    "fetch:urbs": "node scripts/fetch-urbs.mjs",
+    "fetch:metro": "node scripts/fetch-metro.mjs",
+    "fetch:sjp": "node scripts/fetch-sjp.mjs",
+    "fetch": "node scripts/fetch-all.mjs",
+    "build": "node scripts/build.mjs",
+    "update": "node scripts/fetch-all.mjs && node scripts/build.mjs",
+    "test": "node --test test/",
+    "serve": "npx --yes http-server public -p 8080 -c-1"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
