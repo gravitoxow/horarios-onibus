@@ -1,0 +1,61 @@
+name: Atualizar horários e publicar
+
+on:
+  schedule:
+    - cron: '0 8 * * *'   # todo dia às 05:00 (horário de Brasília)
+    - cron: '0 20 * * *'  # e às 17:00, para pegar mudanças publicadas durante o dia
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Dados da última execução: se um site estiver fora do ar, o app continua com os anteriores.
+      - name: Restaurar dados anteriores
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+          restore-keys: raw-
+      - name: Baixar horários (URBS, Metrocard, SJP)
+        run: node scripts/fetch-all.mjs
+      - name: Salvar dados
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+      - name: Montar arquivos do app
+        run: node scripts/build.mjs
+      - name: Relatório
+        run: node scripts/report.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
