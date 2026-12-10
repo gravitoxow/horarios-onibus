@@ -1,6 +1,0 @@
-{
-  "_obs": "Tarifas usadas pelo app. Atualize aqui quando mudar. Linhas metropolitanas usam a tarifa que o Metrocard publica por linha, quando existe.",
-  "urbs": { "nome": "Curitiba (URBS)", "valor": 6.0, "cartao": 6.0, "fonte": "https://www.curitiba.pr.gov.br/noticias/prefeitura-de-curitiba-mantem-tarifa-de-onibus-em-r-6-e-programas-sociais-no-transporte-em-2026/81220", "obs": "Integração nos terminais e estações-tubo sem pagar de novo." },
-  "metro": { "nome": "Metropolitano (Metrocard)", "valor": 6.0, "cartao": 5.9, "fonte": "https://diariodotransporte.com.br/2026/02/12/tarifa-dos-onibus-que-circulam-na-regiao-metropolitana-de-curitiba-pr-e-congelada-em-r-600/", "obs": "R$ 6,00 em dinheiro, R$ 5,90 no cartão Metrocard." },
-  "sjp": { "nome": "São José dos Pinhais (municipal)", "valor": 6.0, "cartao": null, "pix": 6.15, "fonte": "https://diariodotransporte.com.br/2026/05/09/sao-jose-dos-pinhais-pr-adota-pagamento-de-passagem-de-onibus-por-pix-em-tres-formas/", "obs": "R$ 6,00 em dinheiro, R$ 6,15 no PIX. Valor no cartão VEM ainda não confirmado para 2026." }
-}

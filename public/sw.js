@@ -1,5 +1,5 @@
 // Service worker: o app abre sem internet e mostra os últimos horários baixados.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';
 const TILES = 'tiles-v1';
@@ -7,7 +7,8 @@ const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'planner.js', 'manif
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache: 'reload' ignora o cache HTTP do navegador, para a versão nova não ser montada com arquivos antigos
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
@@ -46,16 +47,24 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // App: cache primeiro, atualiza em segundo plano
-  if (url.origin === location.origin || url.hostname === 'unpkg.com') {
+  // Leaflet (versão fixa): cache primeiro
+  if (url.hostname === 'unpkg.com') {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => {
+      if (r.ok) { const copy = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, copy)); }
+      return r;
+    })));
+    return;
+  }
+  // App: rede primeiro (o visual novo aparece logo após publicar), cópia salva se estiver sem internet
+  if (url.origin === location.origin) {
     e.respondWith(
-      caches.match(e.request).then((hit) => {
-        const net = fetch(e.request).then((r) => {
-          if (r.ok) caches.open(SHELL).then((c) => c.put(e.request, r.clone()));
+      // Navegação não aceita opções na cópia do pedido, por isso usa só o endereço
+      fetch(e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-cache' }) : new Request(e.request, { cache: 'no-cache' }))
+        .then((r) => {
+          if (r.ok) { const copy = r.clone(); caches.open(SHELL).then((c) => c.put(e.request, copy)); }
           return r;
-        }).catch(() => hit);
-        return hit || net;
-      }),
+        })
+        .catch(() => caches.match(e.request, { ignoreSearch: true })),
     );
   }
 });
