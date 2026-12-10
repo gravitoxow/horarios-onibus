@@ -5,18 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ônibus SJP + Curitiba</title>
   <meta name="description" content="Horários, trajetos e tarifas dos ônibus de Curitiba (URBS), metropolitanos (Metrocard) e São José dos Pinhais.">
-  <meta name="theme-color" content="#0f5132">
+  <meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
-    <button class="back" id="back" aria-label="Voltar" hidden>‹</button>
+    <button class="back" id="back" aria-label="Voltar" hidden><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <h1 id="title">Ônibus</h1>
     <span class="status" id="status"></span>
   </header>
@@ -24,10 +25,10 @@
   <main id="view" tabindex="-1"></main>
 
   <nav class="tabs" aria-label="Seções">
-    <a href="#/" data-tab="home"><span aria-hidden="true">★</span>Início</a>
-    <a href="#/linhas" data-tab="linhas"><span aria-hidden="true">🚌</span>Linhas</a>
-    <a href="#/trajeto" data-tab="trajeto"><span aria-hidden="true">📍</span>Trajeto</a>
-    <a href="#/mais" data-tab="mais"><span aria-hidden="true">⋯</span>Mais</a>
+    <a href="#/" data-tab="home"><span class="pill-ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Início</a>
+    <a href="#/linhas" data-tab="linhas"><span class="pill-ic"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/><circle cx="8" cy="14.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/></svg></span>Linhas</a>
+    <a href="#/trajeto" data-tab="trajeto"><span class="pill-ic"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg></span>Trajeto</a>
+    <a href="#/mais" data-tab="mais"><span class="pill-ic"><svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span>Mais</a>
   </nav>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>

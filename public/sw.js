@@ -1,5 +1,5 @@
 // Service worker: o app abre sem internet e mostra os últimos horários baixados.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const DATA = 'data-v1';
 const TILES = 'tiles-v1';

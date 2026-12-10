@@ -162,8 +162,28 @@ function scan(net, cs, origin, dest, t0, banned) {
       prev.min += l.min;
     } else clean.push(l);
   }
-  const first = clean.find((l) => l.type === 'bus');
-  return { dep: first ? first.dep - (clean[0].type === 'walk' ? clean[0].min : 0) : t0, arr: best, legs: clean };
+  // mesmo ônibus/linha em sequência (variantes do itinerário) vira uma etapa só
+  const merged = [];
+  for (const l of clean) {
+    let k = merged.length - 1;
+    if (l.type === 'bus' && merged[k]?.type === 'walk' && merged[k].min <= 1 && merged[k - 1]?.type === 'bus') k--;
+    const prev = merged[k];
+    if (l.type === 'bus' && prev?.type === 'bus' && prev.line[0] === l.line[0]) {
+      merged.length = k + 1;
+      prev.to = l.to;
+      prev.arr = l.arr;
+      prev.toIdx = prev.pat === l.pat ? l.toIdx : prev.toIdx;
+      prev.extra = (prev.extra || 0) + (l.toIdx - l.fromIdx);
+      continue;
+    }
+    merged.push(l);
+  }
+  // a caminhada inicial termina na hora em que o ônibus passa
+  if (merged[0]?.type === 'walk' && merged[1]?.type === 'bus') {
+    merged[0].arr = merged[1].dep;
+    merged[0].dep = merged[1].dep - merged[0].min;
+  }
+  return { dep: merged[0]?.dep ?? t0, arr: best, legs: merged };
 }
 
 /** Tarifa estimada: uma passagem por sequência de ônibus do mesmo sistema (integração). */

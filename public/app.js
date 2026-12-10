@@ -66,7 +66,7 @@ async function loadIndex() {
   INDEX = await r.json();
   INDEX.byId = new Map(INDEX.lines.map((l) => [l.id, l]));
   const upd = new Date(INDEX.updatedAt);
-  $('#status').textContent = `atualizado ${upd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${upd.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  $('#status').textContent = `${upd.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${upd.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
   return INDEX;
 }
 async function loadLine(id) {
@@ -86,6 +86,40 @@ function toggleFav(line) {
   return !!f[line.id];
 }
 
+// ---------- ícones ----------
+const ICON = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  gps: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  swap: '<path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/>',
+  walk: '<circle cx="13" cy="4" r="1.8"/><path d="M9 21l2.5-7.5L14 16v5M8 11l3-3.5 3 1.5 2 3M11.5 13.5L10 9"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.5 0-2.5.8-2.5 1.9 0 2.6 5.2 1.3 5.2 4.1 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.7-1.4M12 6.5V8M12 16v1.5"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/>',
+  live: '<path d="M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0"/><circle cx="12" cy="12" r="1"/>',
+};
+const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+// ---------- cores das linhas ----------
+const SYS_COLOR = { urbs: '#f37021', metro: '#7b3fe4', sjp: '#0e9f8e' };
+const URBS_COLOR = { AZUL: '#1f5eff', VERMELHO: '#d7263d', AMARELO: '#f5c400', LARANJA: '#f37021', VERDE: '#1e9e4a', PRATA: '#8b95a3', CINZA: '#6b7583', BRANCO: '#e9edf2', ROXO: '#7b3fe4', PRETO: '#263248', MARROM: '#8a5a3c', ROSA: '#e0457b' };
+const LIGHT = new Set(['#f5c400', '#e9edf2']);
+function lineColor(l) {
+  const c = (l.sys === 'urbs' && URBS_COLOR[String(l.color || '').toUpperCase()]) || SYS_COLOR[l.sys] || '#7a8599';
+  return { c, t: LIGHT.has(c) ? '#1d1600' : '#fff', light: LIGHT.has(c) };
+}
+const badge = (l, size = '') => { const { c, t } = lineColor(l); return `<span class="badge ${size}" style="--c:${c};--t:${t}">${esc(l.code)}</span>`; };
+const sysDot = (s) => `<span class="sys" style="--c:${SYS_COLOR[s]}">${SYS[s]}</span>`;
+const title = (s) => String(s || '').toLowerCase().replace(/(^|[\s/(.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g, (w) => w.toLowerCase());
+
 // ---------- layout ----------
 const view = () => $('#view');
 function setTitle(t, back = false) {
@@ -94,13 +128,13 @@ function setTitle(t, back = false) {
   document.title = `${t} · Ônibus`;
 }
 function setTab(tab) {
+  document.body.classList.toggle('home', tab === 'home');
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
 }
 $('#back').addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = '#/')));
 
-const badge = (l) => `<span class="badge ${l.sys}">${esc(l.code)}</span>`;
-function lineRow(l, extra = '') {
-  return `<li><a href="#/linha/${encodeURIComponent(l.id)}">${badge(l)}<div class="grow"><div class="ellipsis">${esc(l.name)}</div><div class="small muted">${SYS[l.sys]}${l.cat ? ' · ' + esc(l.cat) : ''}${extra}</div></div><span class="muted">›</span></a></li>`;
+function lineRow(l) {
+  return `<li><a href="#/linha/${encodeURIComponent(l.id)}">${badge(l)}<div class="grow"><div class="title ellipsis">${esc(title(l.name))}</div><div class="small muted ellipsis">${sysDot(l.sys)}${l.cat ? ' · ' + esc(title(l.cat)) : ''}</div></div><span class="chev">${ic('chev', 'sm')}</span></a></li>`;
 }
 
 // ---------- mapas ----------
@@ -108,12 +142,23 @@ let maps = [];
 function clearMaps() { maps.forEach((m) => m.remove()); maps = []; }
 function makeMap(el, center = [-25.49, -49.24], zoom = 12) {
   if (!window.L) { el.innerHTML = '<p class="empty">Mapa indisponível sem internet.</p>'; return null; }
-  const m = L.map(el, { zoomControl: true, attributionControl: true }).setView(center, zoom);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m);
+  const m = L.map(el, { zoomControl: false, attributionControl: true }).setView(center, zoom);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(m);
   maps.push(m);
   return m;
 }
-const DIR_COLORS = ['#1b7a4c', '#c62828', '#1565c0', '#8e24aa'];
+const DIR_COLORS = ['#1f5eff', '#d7263d', '#10a35a', '#7b3fe4'];
+
+const countdown = (m, now) => {
+  const d = Math.round(m - now);
+  if (d <= 0) return '<span class="big soon">agora</span>';
+  if (d < 60) return `<span class="big num ${d <= 5 ? 'soon' : ''}">${d}<small>min</small></span>`;
+  return `<span class="big num">${Math.floor(d / 60)}h${String(d % 60).padStart(2, '0')}</span>`;
+};
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+}
 
 // ---------- telas ----------
 async function homeView() {
@@ -123,30 +168,41 @@ async function homeView() {
   const f = favs();
   const ids = Object.keys(f).filter((id) => idx.byId.has(id));
   const { day, min, holiday } = serviceNow();
-  let html = `<div class="card"><div class="row"><div class="grow"><b>${DAYS[day]}${holiday ? ' (feriado)' : ''}</b><div class="small muted">Agora: ${hhmm(min)}</div></div><a class="btn primary" href="#/trajeto">📍 Planejar trajeto</a></div></div>`;
+  let html = `
+    <section class="hero">
+      <div class="row"><div class="hello grow">${greeting()}!</div><span class="daychip">${ic('cal', 'sm')} ${DAYS[day]}${holiday ? ' · feriado' : ''}</span></div>
+      <h2>Para onde vamos hoje?</h2>
+      <a class="search" href="#/linhas">${ic('search', 'sm')} Buscar linha pelo número ou nome</a>
+      <div class="quick"><a href="#/trajeto">${ic('route', 'sm')} Planejar trajeto</a><a href="#/linhas">${ic('bus', 'sm')} Ver linhas</a></div>
+    </section>`;
+  html += `<div class="section-title"><h2>Favoritas</h2>${ids.length ? '<a href="#/linhas">+ Adicionar</a>' : ''}</div>`;
   if (!ids.length) {
-    html += `<div class="card empty">Toque na ⭐ de uma linha para ela aparecer aqui com os próximos horários.<br><br><a class="btn" href="#/linhas">Buscar linhas</a></div>`;
-    view().innerHTML = html;
-    return;
+    html += `<div class="card empty">
+      <svg viewBox="0 0 120 70" fill="none"><rect x="14" y="10" width="92" height="44" rx="12" fill="var(--primary-soft)"/><rect x="24" y="18" width="30" height="16" rx="4" fill="var(--surface)"/><rect x="62" y="18" width="34" height="16" rx="4" fill="var(--surface)"/><circle cx="36" cy="56" r="7" fill="var(--primary)"/><circle cx="86" cy="56" r="7" fill="var(--primary)"/><path d="M60 40l3 6 6 1-4.5 4 1 6L60 54l-5.5 3 1-6L51 47l6-1z" fill="#ffd54a"/></svg>
+      <div><b style="color:var(--ink)">Nenhuma linha favorita ainda</b></div>
+      <div class="small">Abra uma linha e toque na estrela. Ela aparece aqui com a contagem para o próximo ônibus.</div><br>
+      <a class="btn" href="#/linhas">${ic('search', 'sm')} Buscar linhas</a></div>`;
+  } else {
+    html += '<div id="favs"><div class="skeleton"></div></div>';
   }
-  html += '<div id="favs"></div>';
+  html += `<div class="section-title"><h2>Sistemas</h2></div>
+    <div class="group">${['urbs', 'metro', 'sjp'].map((s) => `<a class="it" style="color:inherit" href="#/linhas?sys=${s}"><span class="ic" style="--c:${SYS_COLOR[s]}">${ic('bus', 'sm')}</span><div class="grow"><b>${SYS[s]}</b><div class="small muted">${idx.systems?.[s]?.count || 0} linhas · ${money(idx.fares?.[s]?.valor)}</div></div><span class="muted">${ic('chev', 'sm')}</span></a>`).join('')}</div>`;
   view().innerHTML = html;
-  const box = $('#favs');
+  if (!ids.length) return;
   const lines = await Promise.all(ids.map((id) => loadLine(id).catch(() => null)));
-  box.innerHTML = lines
-    .filter(Boolean)
-    .map((l) => {
-      const changed = f[l.id] && f[l.id] !== l.hash;
-      const groups = (l.schedules?.[day] || []).filter((g) => g.times.length);
-      const rows = groups.length
-        ? groups.map((g) => {
-            const next = serviceMinutes(g.times).filter((m) => m >= min).slice(0, 3);
-            return `<div class="small muted ellipsis">Saída ${esc(g.from)}</div><div class="upcoming">${next.length ? next.map((m, i) => `<span>${i === 0 ? '<b class="next">' : '<b>'}${hhmm(m)}</b> <span class="muted small">(${until(m, min)})</span></span>`).join('') : '<span class="muted small">Sem mais horários hoje</span>'}</div>`;
-          }).join('')
-        : `<div class="muted small">Não circula ${DAYS[day].toLowerCase()}.</div>`;
-      return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#/linha/${encodeURIComponent(l.id)}"><div class="row">${badge(l)}<div class="grow ellipsis"><b>${esc(l.name)}</b></div>${changed ? '<span class="pill warn">horário mudou</span>' : ''}</div><div style="margin-top:8px">${rows}</div></a>`;
-    })
-    .join('');
+  $('#favs').innerHTML = lines.filter(Boolean).map((l) => {
+    const changed = f[l.id] && f[l.id] !== l.hash;
+    const groups = (l.schedules?.[day] || []).filter((g) => g.times.length);
+    const rows = groups.length
+      ? groups.map((g) => {
+          const next = serviceMinutes(g.times).filter((m) => m >= min).slice(0, 4);
+          return `<div class="dep"><div class="grow"><div class="to ellipsis">Saída <b>${esc(title(g.from))}</b></div>
+            ${next.length ? `<div class="nexts">${next.slice(1).map((m) => `<span class="num">${hhmm(m)}</span>`).join('')}</div>` : ''}</div>
+            <div class="count">${next.length ? `${countdown(next[0], min)}<div class="at num">${hhmm(next[0])}</div>` : '<div class="at">sem mais<br>hoje</div>'}</div></div>`;
+        }).join('')
+      : `<div class="dep muted small">Não circula ${DAYS[day].toLowerCase()}.</div>`;
+    return `<a class="card fav" href="#/linha/${encodeURIComponent(l.id)}"><div class="head">${badge(l)}<div class="grow"><div class="name ellipsis">${esc(title(l.name))}</div><div class="small">${sysDot(l.sys)}</div></div>${changed ? '<span class="tag warn">horário mudou</span>' : ''}</div>${rows}</a>`;
+  }).join('');
 }
 
 async function linesView(params) {
@@ -155,35 +211,38 @@ async function linesView(params) {
   const idx = await loadIndex();
   const sys = params.get('sys') || store.get('sysFilter', 'all');
   view().innerHTML = `
-    <input type="search" id="q" placeholder="Número ou nome da linha (ex.: 101, E32, Boqueirão)" autocomplete="off" value="${esc(params.get('q') || '')}">
-    <div class="chips" id="sys">${['all', 'urbs', 'metro', 'sjp'].map((s) => `<button class="chip ${s === sys ? 'on' : ''}" data-s="${s}">${s === 'all' ? 'Todas' : SYS[s]}</button>`).join('')}</div>
-    <div class="card" style="padding:4px 10px"><ul class="list" id="res"></ul></div>`;
+    <div class="searchbox">
+      <label class="input">${ic('search', 'sm')}<input type="search" id="q" placeholder="Número ou nome (ex.: 101, E32, Boqueirão)" autocomplete="off" value="${esc(params.get('q') || '')}"></label>
+      <div class="seg" id="sys">${['all', 'urbs', 'metro', 'sjp'].map((s) => `<button class="${s === sys ? 'on' : ''}" data-s="${s}">${s === 'all' ? 'Todas' : SYS[s]}</button>`).join('')}</div>
+    </div>
+    <p class="small muted" id="cnt" style="margin:8px 4px"></p>
+    <div class="card list-card"><ul class="list" id="res"></ul></div>`;
   let cur = sys;
   const render = () => {
     const q = $('#q').value.trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const res = idx.lines.filter((l) => (cur === 'all' || l.sys === cur) && (!q || `${l.code} ${l.name} ${(l.cities || []).join(' ')}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().includes(q)));
     res.sort((a, b) => (q && a.code.toLowerCase() === q ? -1 : q && b.code.toLowerCase() === q ? 1 : 0));
-    $('#res').innerHTML = res.length ? res.slice(0, 200).map((l) => lineRow(l)).join('') : '<li class="empty">Nenhuma linha encontrada.</li>';
+    $('#cnt').textContent = `${res.length} ${res.length === 1 ? 'linha' : 'linhas'}${res.length > 200 ? ' · mostrando 200' : ''}`;
+    $('#res').innerHTML = res.length ? res.slice(0, 200).map(lineRow).join('') : '<li class="empty">Nenhuma linha encontrada.</li>';
   };
   $('#q').addEventListener('input', render);
   $('#sys').addEventListener('click', (e) => {
-    const b = e.target.closest('.chip');
+    const b = e.target.closest('button');
     if (!b) return;
     cur = b.dataset.s;
     store.set('sysFilter', cur);
-    document.querySelectorAll('#sys .chip').forEach((c) => c.classList.toggle('on', c === b));
+    document.querySelectorAll('#sys button').forEach((c) => c.classList.toggle('on', c === b));
     render();
   });
   render();
-  if (!params.get('q')) $('#q').focus({ preventScroll: true });
 }
 
 async function lineView(id, params) {
   setTab('linhas');
   const idx = await loadIndex();
   const meta = idx.byId.get(id);
-  setTitle(meta ? `${meta.code} · ${meta.name}` : 'Linha', true);
-  view().innerHTML = '<p class="empty">Carregando…</p>';
+  setTitle(meta ? `Linha ${meta.code}` : 'Linha', true);
+  view().innerHTML = '<div class="skeleton" style="height:170px"></div><div class="skeleton"></div>';
   const l = await loadLine(id);
   // marca como "vista" a versão atual dos horários (some o aviso de mudança)
   const f = favs();
@@ -191,58 +250,77 @@ async function lineView(id, params) {
   const now = serviceNow();
   let day = params.get('dia') || now.day;
   const fares = idx.fares?.[l.sys] || {};
-  const days = ['du', 'sab', 'dom'].filter((d) => l.schedules?.[d]?.some((g) => g.times.length));
-  if (!days.includes(day) && days.length && !params.get('dia')) day = now.day;
-
-  const fareTxt = l.sys === 'metro'
-    ? `${money(l.fare ?? fares.valor)}${fares.cartao ? ` · ${money(fares.cartao)} no cartão Metrocard` : ''}`
-    : `${money(l.fare ?? fares.valor)}${l.sys === 'sjp' && fares.pix ? ` · ${money(fares.pix)} no PIX` : ''}`;
+  const { c, light } = lineColor(l);
+  const fare = l.fare ?? fares.valor;
+  const chips = [
+    `${money(fare)}`,
+    l.sys === 'metro' && fares.cartao && fares.cartao !== fare ? `${money(fares.cartao)} no cartão` : '',
+    l.sys === 'sjp' && fares.pix ? `${money(fares.pix)} no PIX` : '',
+    l.category ? title(l.category) : '',
+    l.operator && l.operator !== l.category ? title(l.operator) : '',
+    l.validFrom ? `tabela de ${l.validFrom.split('-').reverse().join('/')}` : '',
+  ].filter(Boolean);
 
   view().innerHTML = `
-    <div class="card">
-      <div class="row">${badge(l)}<div class="grow"><b>${esc(l.name)}</b><div class="small muted">${SYS[l.sys]}${l.category ? ' · ' + esc(l.category) : ''}${l.operator ? ' · ' + esc(l.operator) : ''}${l.cities ? ' · ' + esc(l.cities.join(', ')) : ''}</div></div>
-      <button class="star ${f[id] ? 'on' : ''}" id="fav" aria-label="Favoritar">★</button></div>
-      <div class="sum small" style="margin-top:8px"><span>💰 ${fareTxt}</span>${l.payment ? `<span class="pill">${esc(l.payment)}</span>` : ''}${l.validFrom ? `<span class="pill">tabela desde ${esc(l.validFrom.split('-').reverse().join('/'))}</span>` : ''}</div>
-      ${l.info ? `<p class="small">${esc(l.info)}</p>` : ''}
-      <div class="row small" style="margin-top:10px;flex-wrap:wrap">
-        <a class="btn" href="${esc(l.source)}" target="_blank" rel="noopener">Fonte oficial ↗</a>
-        ${l.live ? `<a class="btn" href="${esc(l.live)}" target="_blank" rel="noopener">🛰 Ônibus ao vivo ↗</a>` : ''}
-        ${l.itinerary && !l.patterns?.length ? `<a class="btn" href="${esc(l.itinerary)}" target="_blank" rel="noopener">Itinerário ↗</a>` : ''}
-      </div>
+    <section class="line-hero ${light ? 'light' : ''}" style="--c:${c}">
+      <button class="fab-star ${f[id] ? 'on' : ''}" id="fav" aria-label="Favoritar">${ic('star')}</button>
+      <div class="code">${esc(l.code)}</div>
+      <div class="nm">${esc(title(l.name))}</div>
+      <div class="meta">${SYS[l.sys]}${l.cities ? ' · ' + esc(l.cities.map(title).join(', ')) : ''}</div>
+      <div class="chips">${chips.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+    </section>
+    <div class="actions">
+      ${l.live ? `<a class="live" href="${esc(l.live)}" target="_blank" rel="noopener"><span class="dot"></span> Ao vivo</a>` : ''}
+      <a href="${esc(l.source)}" target="_blank" rel="noopener" ${l.live ? '' : 'style="grid-column:1/-1"'}>${ic('ext', 'sm')} Fonte oficial</a>
+      ${l.itinerary && !l.patterns?.length ? `<a href="${esc(l.itinerary)}" target="_blank" rel="noopener" style="grid-column:1/-1">${ic('pin', 'sm')} Itinerário</a>` : ''}
     </div>
-    <div class="chips" id="days">${['du', 'sab', 'dom'].map((d) => `<button class="chip ${d === day ? 'on' : ''}" data-d="${d}">${DAYS[d]}${d === now.day ? ' · hoje' : ''}</button>`).join('')}</div>
-    <div id="tables"></div>
-    ${l.patterns?.some((p) => p.shape?.length || p.stops?.length) ? '<div class="map" id="map"></div><div id="stops"></div>' : ''}
-    ${l.sys === 'sjp' ? '<p class="small muted">Horários lidos automaticamente do PDF da prefeitura. Se algo parecer estranho, confira na fonte oficial. Os pontos no mapa são aproximados.</p>' : ''}
-    ${l.sys === 'urbs' ? '<p class="small muted">Horários de saída dos terminais/pontos finais, conforme a URBS. A passagem pelos outros pontos é estimada.</p>' : ''}`;
+    ${l.info ? `<p class="note">${esc(l.info)}</p>` : ''}
+    <div class="seg" id="days">${['du', 'sab', 'dom'].map((d) => `<button class="${d === day ? 'on' : ''}" data-d="${d}">${{ du: 'Dia útil', sab: 'Sábado', dom: 'Domingo' }[d]}${d === now.day ? ' •' : ''}</button>`).join('')}</div>
+    <div id="tables" style="margin-top:12px"></div>
+    ${l.patterns?.some((p) => p.shape?.length || p.stops?.length) ? '<div class="section-title"><h2>Trajeto</h2></div><div class="map" id="map"></div><div id="stops"></div>' : ''}
+    ${l.sys === 'sjp' ? '<p class="note">Horários lidos automaticamente do PDF da prefeitura. Se algo parecer estranho, confira na fonte oficial. Os pontos no mapa são aproximados.</p>' : ''}
+    ${l.sys === 'urbs' ? '<p class="note">Horários de saída dos terminais e pontos finais, conforme a URBS. A passagem pelos outros pontos é estimada.</p>' : ''}`;
 
   $('#fav').addEventListener('click', (e) => {
     const on = toggleFav(l);
     e.currentTarget.classList.toggle('on', on);
-    toast(on ? 'Adicionada aos favoritos' : 'Removida dos favoritos');
+    toast(on ? 'Adicionada às favoritas' : 'Removida das favoritas');
   });
 
+  let showPast = false;
   const renderTables = () => {
     const groups = (l.schedules?.[day] || []).filter((g) => g.times.length);
     const isToday = day === now.day;
     $('#tables').innerHTML = groups.length
-      ? groups.map((g) => {
+      ? groups.map((g, gi) => {
           const mins = serviceMinutes(g.times);
           const nextI = isToday ? mins.findIndex((m) => m >= now.min) : -1;
           const na = new Set(g.notAdapted || []);
-          return `<div class="card"><h2>Saída: ${esc(g.from)}</h2>
-            ${isToday ? `<p class="small" style="margin:0 0 8px">${nextI >= 0 ? `Próximo: <b class="next">${g.times[nextI]}</b> (${until(mins[nextI], now.min)})${mins[nextI + 1] ? ` · depois ${g.times[nextI + 1]}` : ''}` : 'Sem mais horários hoje.'}</p>` : ''}
-            <div class="times">${g.times.map((t, i) => `<span class="${isToday && i < nextI ? 'past' : ''} ${i === nextI ? 'next' : ''} ${na.has(t) ? 'na' : ''}" ${na.has(t) ? 'title="sem elevador/adaptado"' : ''}>${t}</span>`).join('')}</div>
-            ${na.size ? '<p class="small muted">Horários sublinhados: ônibus sem acessibilidade.</p>' : ''}</div>`;
+          const byHour = new Map();
+          mins.forEach((m, i) => { const h = Math.floor(m / 60); if (!byHour.has(h)) byHour.set(h, []); byHour.get(h).push(i); });
+          const nextH = nextI >= 0 ? Math.floor(mins[nextI] / 60) : Infinity;
+          const allPast = isToday && nextI < 0;
+          let hidden = 0;
+          const hours = [...byHour].map(([h, is]) => {
+            const past = isToday && (allPast || h < nextH);
+            if (past && !showPast) { hidden += is.length; return ''; }
+            return `<div class="hr ${past ? 'past' : ''}"><div class="h num">${String(h % 24).padStart(2, '0')}</div><div class="m">${is.map((i) => `<span class="num ${i === nextI ? 'next' : ''} ${na.has(g.times[i]) ? 'na' : ''}" ${na.has(g.times[i]) ? 'title="sem acessibilidade"' : ''}>:${g.times[i].slice(3)}</span>`).join('')}</div></div>`;
+          }).join('');
+          const head = isToday && nextI >= 0
+            ? `<div class="grow"><div class="from">Próximo ônibus</div><div class="dest ellipsis">Saída ${esc(title(g.from))}</div><div class="in ${mins[nextI] - now.min <= 5 ? 'soon' : ''}">${until(mins[nextI], now.min) === 'agora' ? 'saindo agora' : 'em ' + until(mins[nextI], now.min)}${mins[nextI + 1] ? ` · depois ${hhmm(mins[nextI + 1])}` : ''}</div></div><div class="big num">${hhmm(mins[nextI])}</div>`
+            : `<div class="grow"><div class="from">${isToday ? 'Encerrado por hoje' : DAYS[day]}</div><div class="dest ellipsis">Saída ${esc(title(g.from))}</div><div class="small muted">${g.times.length} horários · ${g.times[0]} às ${g.times[g.times.length - 1]}</div></div>`;
+          return `<div class="card" style="--c:${DIR_COLORS[gi % 4]}"><div class="next-card">${head}</div>
+            <div class="tt">${hidden ? `<button class="more-btn" data-past>Mostrar ${hidden} horários que já passaram</button>` : ''}${hours}</div>
+            ${na.size ? '<p class="small muted" style="margin:8px 0 0">Horários com traço laranja: ônibus sem acessibilidade.</p>' : ''}</div>`;
         }).join('')
-      : `<div class="card empty">Esta linha não circula ${DAYS[day].toLowerCase()}.</div>`;
-    if (isToday) $('#tables .next')?.scrollIntoView({ block: 'nearest' });
+      : `<div class="card empty">${ic('cal')}<br>Esta linha não circula ${DAYS[day].toLowerCase()}.</div>`;
   };
+  $('#tables').addEventListener('click', (e) => { if (e.target.closest('[data-past]')) { showPast = true; renderTables(); } });
   $('#days').addEventListener('click', (e) => {
-    const b = e.target.closest('.chip');
+    const b = e.target.closest('button');
     if (!b) return;
     day = b.dataset.d;
-    document.querySelectorAll('#days .chip').forEach((c) => c.classList.toggle('on', c === b));
+    document.querySelectorAll('#days button').forEach((x) => x.classList.toggle('on', x === b));
     history.replaceState(null, '', `#/linha/${encodeURIComponent(id)}?dia=${day}`);
     renderTables();
   });
@@ -256,18 +334,17 @@ async function lineView(id, params) {
       l.patterns.forEach((p, i) => {
         const col = DIR_COLORS[i % DIR_COLORS.length];
         const pts = p.shape?.length ? p.shape : p.stops.map((s) => [s.lat, s.lon]);
-        if (pts.length) { L.polyline(pts, { color: col, weight: 4, opacity: 0.8 }).addTo(m); bounds.push(...pts); }
-        if (!p.approx) p.stops.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 4, color: col, fillOpacity: 1 }).bindPopup(esc(s.name)).addTo(m));
+        if (pts.length) { L.polyline(pts, { color: col, weight: 5, opacity: 0.85 }).addTo(m); bounds.push(...pts); }
+        if (!p.approx) p.stops.forEach((s) => L.circleMarker([s.lat, s.lon], { radius: 4, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1 }).bindPopup(esc(s.name)).addTo(m));
       });
       if (bounds.length) m.fitBounds(bounds, { padding: [20, 20] });
     }
     const real = l.patterns.filter((p) => !p.approx && p.stops.length);
-    $('#stops').innerHTML = real.map((p, i) => `<details class="card"><summary><b style="color:${DIR_COLORS[i % 4]}">●</b> Sentido ${esc(p.headsign)} — ${p.stops.length} pontos</summary><ul class="stops">${p.stops.map((s) => `<li>${esc(s.name)} <span class="muted small">+${Math.round(s.t / 60)} min</span></li>`).join('')}</ul></details>`).join('');
+    $('#stops').innerHTML = real.map((p, i) => `<details class="card" style="--c:${DIR_COLORS[i % 4]}"><summary><span class="ic" style="width:30px;height:30px;border-radius:9px">${ic('pin', 'sm')}</span><div class="grow"><div>Sentido ${esc(title(p.headsign))}</div><div class="small muted" style="font-weight:500">${p.stops.length} pontos</div></div></summary><ul class="stops">${p.stops.map((s) => `<li><span>${esc(title(s.name))}</span><span class="t">+${Math.round(s.t / 60)} min</span></li>`).join('')}</ul></details>`).join('');
   }
 }
 
 // ---------- planejador ----------
-const plannerState = store.get('planner', { from: null, to: null });
 async function geocode(q) {
   const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=-25.50&lon=-49.22&limit=6&lang=pt&bbox=-49.75,-25.95,-48.85,-25.15`;
   const r = await fetch(url);
@@ -280,39 +357,39 @@ async function geocode(q) {
 }
 
 async function plannerView() {
-  setTitle('Trajeto');
+  setTitle('Planejar trajeto');
   setTab('trajeto');
   const idx = await loadIndex();
   const now = serviceNow();
   view().innerHTML = `
-    <div class="card">
-      <div class="field"><input type="text" id="from" placeholder="De onde? (endereço, bairro, lugar)" autocomplete="off"><div class="suggest" id="sfrom" hidden></div></div>
-      <div class="field"><input type="text" id="to" placeholder="Para onde?" autocomplete="off"><div class="suggest" id="sto" hidden></div></div>
-      <div class="row small" style="flex-wrap:wrap;margin-bottom:8px">
-        <button class="btn" id="gps">📍 Usar minha localização</button>
-        <button class="btn" id="pick">🗺 Marcar no mapa</button>
-        <button class="btn icon" id="swap" aria-label="Inverter">⇅</button>
-      </div>
-      <div class="grid2">
-        <select id="day">${['du', 'sab', 'dom'].map((d) => `<option value="${d}" ${d === now.day ? 'selected' : ''}>${DAYS[d]}${d === now.day ? ' (hoje)' : ''}</option>`).join('')}</select>
-        <input type="time" id="time" value="${hhmm(now.min)}">
-      </div>
-      <button class="btn primary block" id="go" style="margin-top:10px">Buscar melhor ônibus</button>
+    <div class="card od">
+      <label class="f"><span class="dot"></span><input type="text" id="from" placeholder="De onde você sai?" autocomplete="off"><div class="suggest" id="sfrom" hidden></div></label>
+      <label class="f to"><span class="dot"></span><input type="text" id="to" placeholder="Para onde vai?" autocomplete="off"><div class="suggest" id="sto" hidden></div></label>
+      <button class="swap" id="swap" aria-label="Inverter origem e destino">${ic('swap', 'sm')}</button>
     </div>
-    <div class="map" id="pmap"></div>
+    <div class="pills">
+      <button id="gps">${ic('gps', 'sm')} Minha localização</button>
+      <button id="pick">${ic('pin', 'sm')} Marcar no mapa</button>
+      <label>${ic('cal', 'sm')}<select id="day">${['du', 'sab', 'dom'].map((d) => `<option value="${d}" ${d === now.day ? 'selected' : ''}>${{ du: 'Dia útil', sab: 'Sábado', dom: 'Domingo' }[d]}${d === now.day ? ' (hoje)' : ''}</option>`).join('')}</select></label>
+      <label>${ic('clock', 'sm')}<input type="time" id="time" value="${hhmm(now.min)}"></label>
+    </div>
+    <button class="cta" id="go">${ic('search', 'sm')} Buscar melhor ônibus</button>
+    <div class="map" id="pmap" style="margin-top:14px"></div>
     <div id="results"></div>`;
 
-  const st = { from: plannerState.from, to: plannerState.to, picking: null };
+  const saved = store.get('planner', { from: null, to: null });
+  const st = { from: saved.from, to: saved.to, picking: null };
   const map = makeMap($('#pmap'));
   const markers = {};
   let routeLayer = null;
+  const pinIcon = (which) => window.L && L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div style="width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 13px system-ui;color:#fff;background:${which === 'from' ? '#1f5eff' : '#d7263d'};border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)">${which === 'from' ? 'A' : 'B'}</div>` });
   const setPoint = (which, p) => {
     st[which] = p;
     $(`#${which}`).value = p ? p.label : '';
     store.set('planner', { from: st.from, to: st.to });
     if (!map) return;
     markers[which]?.remove();
-    if (p) markers[which] = L.marker([p.lat, p.lon], { title: which === 'from' ? 'Origem' : 'Destino' }).bindTooltip(which === 'from' ? 'A' : 'B', { permanent: true, direction: 'top' }).addTo(map);
+    if (p) markers[which] = L.marker([p.lat, p.lon], { icon: pinIcon(which), title: which === 'from' ? 'Origem' : 'Destino' }).addTo(map);
   };
   setPoint('from', st.from);
   setPoint('to', st.to);
@@ -328,9 +405,10 @@ async function plannerView() {
       timer = setTimeout(async () => {
         try {
           const res = await geocode(q);
-          box.innerHTML = res.length ? res.map((r, i) => `<button data-i="${i}">${esc(r.label)}</button>`).join('') : '<button disabled>Nada encontrado</button>';
+          box.innerHTML = res.length ? res.map((r, i) => `<button type="button" data-i="${i}">${ic('pin', 'sm')}<span>${esc(r.label)}</span></button>`).join('') : '<button type="button" disabled>Nada encontrado</button>';
           box.hidden = false;
           box.onclick = (e) => {
+            e.preventDefault();
             const b = e.target.closest('button[data-i]');
             if (!b) return;
             setPoint(which, res[Number(b.dataset.i)]);
@@ -352,6 +430,7 @@ async function plannerView() {
   });
   $('#pick').addEventListener('click', () => {
     st.picking = st.from ? 'to' : 'from';
+    $('#pmap').scrollIntoView({ behavior: 'smooth', block: 'center' });
     toast(`Toque no mapa para marcar ${st.picking === 'from' ? 'a origem' : 'o destino'}`);
   });
   map?.on('click', (e) => {
@@ -360,12 +439,12 @@ async function plannerView() {
     st.picking = st.picking === 'from' && !st.to ? 'to' : null;
     if (st.picking) toast('Agora toque no destino');
   });
-  $('#swap').addEventListener('click', () => { const a = st.from; setPoint('from', st.to); setPoint('to', a); });
+  $('#swap').addEventListener('click', (e) => { e.preventDefault(); const a = st.from; setPoint('from', st.to); setPoint('to', a); });
 
   $('#go').addEventListener('click', async () => {
     if (!st.from || !st.to) return toast('Escolha a origem e o destino');
     const out = $('#results');
-    out.innerHTML = '<p class="empty">Calculando…</p>';
+    out.innerHTML = '<div class="section-title"><h2>Opções</h2></div><div class="skeleton"></div><div class="skeleton"></div>';
     const day = $('#day').value;
     let t0 = toMin($('#time').value || hhmm(now.min));
     if (day === now.day && t0 < 180) t0 += 1440;
@@ -373,13 +452,14 @@ async function plannerView() {
       const net = await loadNet(day);
       const res = plan(net, [st.from.lat, st.from.lon], [st.to.lat, st.to.lon], t0, { fares: idx.fares });
       if (!res.length) {
-        out.innerHTML = `<div class="card empty">Não achei ônibus para esse trajeto nas próximas horas.<br><br><a class="btn" target="_blank" rel="noopener" href="${gmaps(st)}">Abrir no Google Maps ↗</a></div>`;
+        out.innerHTML = `<div class="card empty" style="margin-top:14px">${ic('bus')}<br>Não achei ônibus para esse trajeto nas próximas horas.<br><br><a class="btn" target="_blank" rel="noopener" href="${gmaps(st)}">${ic('ext', 'sm')} Abrir no Google Maps</a></div>`;
         return;
       }
-      out.innerHTML = res.map((j, k) => journeyCard(net, j, k, idx)).join('') +
-        `<p class="small muted">Horários em pontos intermediários são estimados. Tarifa é uma estimativa (integração conforme o sistema). <a target="_blank" rel="noopener" href="${gmaps(st)}">Comparar no Google Maps ↗</a></p>`;
+      out.innerHTML = `<div class="section-title"><h2>Opções</h2><span class="small muted">toque para ver no mapa</span></div>` +
+        res.map((j, k) => journeyCard(net, j, k)).join('') +
+        `<p class="note">Horários em pontos intermediários são estimados. A tarifa é uma estimativa (integração conforme o sistema). <a target="_blank" rel="noopener" href="${gmaps(st)}">Comparar no Google Maps</a></p>`;
       const draw = (k) => {
-        document.querySelectorAll('.option').forEach((o) => o.classList.toggle('sel', Number(o.dataset.k) === k));
+        document.querySelectorAll('.opt').forEach((o) => o.classList.toggle('sel', Number(o.dataset.k) === k));
         if (!map) return;
         routeLayer?.remove();
         routeLayer = L.featureGroup().addTo(map);
@@ -387,13 +467,15 @@ async function plannerView() {
           if (leg.type !== 'bus') return;
           const p = net.pats[leg.pat];
           const pts = p.s.slice(leg.fromIdx, leg.toIdx + 1).map((s) => [net.stops[s][0], net.stops[s][1]]);
-          L.polyline(pts, { color: { urbs: '#1565c0', metro: '#c62828', sjp: '#2e7d32' }[leg.line[1]], weight: 5 }).addTo(routeLayer);
+          const meta = idx.byId.get(leg.line[0]) || { sys: leg.line[1] };
+          L.polyline(pts, { color: lineColor(meta).c, weight: 6, opacity: 0.9 }).addTo(routeLayer);
         });
         Object.values(markers).forEach((mk) => mk && routeLayer.addLayer(L.marker(mk.getLatLng(), { opacity: 0 })));
         if (routeLayer.getLayers().length) map.fitBounds(routeLayer.getBounds(), { padding: [24, 24] });
       };
-      out.onclick = (e) => { const o = e.target.closest('.option'); if (o && !e.target.closest('a')) draw(Number(o.dataset.k)); };
+      out.onclick = (e) => { const o = e.target.closest('.opt'); if (o && !e.target.closest('a, summary')) draw(Number(o.dataset.k)); };
       draw(0);
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       out.innerHTML = `<div class="card empty">Erro ao calcular: ${esc(e.message)}</div>`;
     }
@@ -403,27 +485,31 @@ async function plannerView() {
 
 const gmaps = (st) => `https://www.google.com/maps/dir/?api=1&origin=${st.from.lat},${st.from.lon}&destination=${st.to.lat},${st.to.lon}&travelmode=transit`;
 
-function journeyCard(net, j, k, idx) {
-  const stopName = (i) => (i == null ? '' : net.stops[i][3] ? 'ponto aproximado' : net.stops[i][2]);
+function journeyCard(net, j, k) {
+  const stopName = (i) => (i == null ? '' : net.stops[i][3] ? 'ponto aproximado' : title(net.stops[i][2]));
+  const meta = (line) => INDEX?.byId.get(line[0]) || { sys: line[1], code: line[2] };
   const buses = j.legs.filter((l) => l.type === 'bus');
-  const legs = j.legs.map((l) => {
+  const steps = j.legs.map((l) => {
     if (l.type === 'walk') {
       if (l.min < 1) return '';
-      return `<div class="leg"><div class="when">${hhmm(l.dep)}</div><div class="grow small">🚶 Andar ${l.min} min${l.to != null ? ` até <b>${esc(stopName(l.to))}</b>` : ' até o destino'}</div></div>`;
+      return `<div class="step walk"><div class="tm num">${hhmm(l.dep)}</div><div class="bd"><div class="ttl">${ic('walk', 'sm')} Caminhe ${l.min} min</div><div class="sub">${l.to != null ? `até ${esc(stopName(l.to))}` : 'até o destino'}</div></div></div>`;
     }
-    const [id, sys, code, name] = l.line;
-    const n = l.toIdx - l.fromIdx;
-    return `<div class="leg"><div class="when">${hhmm(l.dep)}</div><div class="grow">
-      <div class="row"><span class="badge ${sys}">${esc(code)}</span><a class="grow ellipsis small" href="#/linha/${encodeURIComponent(id)}">${esc(name)}</a></div>
-      <div class="small muted">Embarque em ${esc(stopName(l.from))} · sentido ${esc(l.headsign)}<br>${n} ${n === 1 ? 'parada' : 'paradas'} · desce às ${hhmm(l.arr)} em ${esc(stopName(l.to))}<br>Saída do ponto inicial às ${hhmm(l.start)}</div></div></div>`;
+    const [id, , code, name] = l.line;
+    const n = l.toIdx - l.fromIdx + (l.extra || 0);
+    return `<div class="step" style="--c:${lineColor(meta(l.line)).c}"><div class="tm num">${hhmm(l.dep)}</div><div class="bd">
+      <div class="ttl">${badge({ ...meta(l.line), code }, 'sm')}<a class="ellipsis" href="#/linha/${encodeURIComponent(id)}">${esc(title(name))}</a></div>
+      <div class="sub">Embarque em <b>${esc(stopName(l.from))}</b>, sentido ${esc(title(l.headsign))}</div>
+      <div class="sub">${n} ${n === 1 ? 'parada' : 'paradas'} · desça às ${hhmm(l.arr)} em ${esc(stopName(l.to))}</div>
+      <div class="sub">Sai do ponto inicial às ${hhmm(l.start)}</div></div></div>`;
   }).join('');
   const dur = Math.round(j.arr - j.dep);
-  return `<div class="card option" data-k="${k}">
-    <div class="sum"><span class="big">${hhmm(j.dep)} → ${hhmm(j.arr)}</span><span class="pill">${dur} min</span>
-    <span class="pill">${j.transfers ? `${j.transfers} baldeação${j.transfers > 1 ? 'ões' : ''}` : buses.length ? 'direto' : 'a pé'}</span>
-    <span class="pill">≈ ${money(j.fare.total)}</span>${k === 0 ? '<span class="pill warn">mais rápido</span>' : ''}</div>
-    <div class="row" style="gap:4px;margin:6px 0">${buses.map((b) => `<span class="badge ${b.line[1]}">${esc(b.line[2])}</span>`).join(' › ')}</div>
-    <details ${k === 0 ? 'open' : ''}><summary class="small muted">Ver passo a passo</summary>${legs}</details></div>`;
+  const chain = j.legs.filter((l) => l.type === 'bus' || l.min >= 1).map((l) => l.type === 'bus' ? badge({ ...meta(l.line), code: l.line[2] }, 'sm') : `<span class="walk">${ic('walk', 'sm')}<span class="small">${l.min}</span></span>`).join('<span class="arrow">›</span>');
+  const tr = j.transfers ? (j.transfers > 1 ? `${j.transfers} baldeações` : '1 baldeação') : buses.length ? 'direto' : 'a pé';
+  return `<div class="card opt" data-k="${k}">
+    <div class="times"><span class="big num">${hhmm(j.dep)}</span><span class="muted">→</span><span class="big num">${hhmm(j.arr)}</span><span class="dur num">${dur} min</span></div>
+    <div class="chain">${chain}</div>
+    <div class="meta">${k === 0 ? '<span class="tag good">mais rápido</span>' : ''}<span class="tag">${tr}</span><span class="tag">${ic('coin', 'sm')} ≈ ${money(j.fare.total)}</span></div>
+    <details ${k === 0 ? 'open' : ''}><summary class="small" style="margin-top:10px;color:var(--primary);font-weight:700;cursor:pointer">Passo a passo</summary><div class="steps">${steps}</div></details></div>`;
 }
 
 // ---------- mais ----------
@@ -432,16 +518,16 @@ async function moreView() {
   setTab('mais');
   const idx = await loadIndex();
   const f = idx.fares || {};
-  const sysRow = (s) => {
-    const x = idx.systems[s] || {};
-    return `<li><div class="item"><span class="badge ${s}">${SYS[s].slice(0, 3)}</span><div class="grow"><div>${esc(f[s]?.nome || SYS[s])}</div><div class="small muted">${x.count || 0} linhas · coletado ${x.fetchedAt ? new Date(x.fetchedAt).toLocaleString('pt-BR') : '—'}</div></div></div></li>`;
-  };
+  const fmt = (d) => (d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
   view().innerHTML = `
-    <div class="card"><h2>💰 Tarifas</h2><ul class="list">${['urbs', 'metro', 'sjp'].map((s) => `<li><div class="item"><span class="badge ${s}">${SYS[s].slice(0, 3)}</span><div class="grow"><div><b>${money(f[s]?.valor)}</b>${f[s]?.cartao && f[s]?.cartao !== f[s]?.valor ? ` · cartão ${money(f[s].cartao)}` : ''}${f[s]?.pix ? ` · PIX ${money(f[s].pix)}` : ''}</div><div class="small muted">${esc(f[s]?.obs || '')} ${f[s]?.fonte ? `<a href="${esc(f[s].fonte)}" target="_blank" rel="noopener">fonte</a>` : ''}</div></div></div></li>`).join('')}</ul></div>
-    <div class="card"><h2>🔄 Atualização dos dados</h2><p class="small muted">Os horários são baixados automaticamente das fontes oficiais duas vezes por dia.</p><ul class="list">${['urbs', 'metro', 'sjp'].map(sysRow).join('')}</ul>
-      <button class="btn block" id="refresh" style="margin-top:8px">Recarregar dados agora</button></div>
-    <div class="card"><h2>📲 Instalar no celular</h2><p class="small">No Android (Chrome): menu ⋮ → <b>Instalar app</b>. No iPhone (Safari): botão compartilhar → <b>Adicionar à Tela de Início</b>. Depois disso ele abre como app e funciona sem internet para horários.</p></div>
-    <div class="card small muted"><h2>Fontes</h2>Curitiba: URBS (urbs.curitiba.pr.gov.br). Metropolitanas: Metrocard/AMEP e mapas Mobilibus. São José dos Pinhais: PDFs e mapas da Prefeitura. App pessoal, sem vínculo com esses órgãos.</div>`;
+    <div class="section-title"><h2>Tarifas</h2></div>
+    <div class="group">${['urbs', 'metro', 'sjp'].map((s) => `<div class="it"><span class="ic" style="--c:${SYS_COLOR[s]}">${ic('coin', 'sm')}</span><div class="grow"><b>${esc(f[s]?.nome || SYS[s])}</b><div class="small muted">${[f[s]?.cartao && f[s]?.cartao !== f[s]?.valor ? `cartão ${money(f[s].cartao)}` : '', f[s]?.pix ? `PIX ${money(f[s].pix)}` : ''].filter(Boolean).join(' · ') || esc(f[s]?.obs || '')}${f[s]?.fonte ? ` · <a href="${esc(f[s].fonte)}" target="_blank" rel="noopener">fonte</a>` : ''}</div></div><span class="price num">${money(f[s]?.valor)}</span></div>`).join('')}</div>
+    <div class="section-title"><h2>Dados</h2></div>
+    <div class="group">${['urbs', 'metro', 'sjp'].map((s) => { const x = idx.systems?.[s] || {}; return `<div class="it"><span class="ic" style="--c:${SYS_COLOR[s]}">${ic('bus', 'sm')}</span><div class="grow"><b>${SYS[s]}</b><div class="small muted">${x.count || 0} ${x.count === 1 ? "linha" : "linhas"} · coletado ${fmt(x.fetchedAt)}</div></div>${x.count ? '<span class="tag good">ok</span>' : '<span class="tag warn">sem dados</span>'}</div>`; }).join('')}
+      <button class="it" id="refresh" style="width:100%;text-align:left"><span class="ic" style="--c:var(--primary)">${ic('refresh', 'sm')}</span><div class="grow"><b>Recarregar dados agora</b><div class="small muted">Os horários são atualizados sozinhos duas vezes por dia.</div></div></button></div>
+    <div class="section-title"><h2>Instalar no celular</h2></div>
+    <div class="group"><div class="it"><span class="ic" style="--c:#10a35a">${ic('phone', 'sm')}</span><div class="grow small"><b>Android (Chrome):</b> menu ⋮ → Instalar app</div></div><div class="it"><span class="ic" style="--c:#0d1726">${ic('phone', 'sm')}</span><div class="grow small"><b>iPhone (Safari):</b> Compartilhar → Adicionar à Tela de Início</div></div></div>
+    <p class="note">${ic('info', 'sm')} Fontes: URBS (Curitiba), Metrocard/AMEP e Mobilibus (metropolitanas), Prefeitura de São José dos Pinhais. App pessoal, sem vínculo com esses órgãos.</p>`;
   $('#refresh').addEventListener('click', async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k.includes('data')).map((k) => caches.delete(k)));
